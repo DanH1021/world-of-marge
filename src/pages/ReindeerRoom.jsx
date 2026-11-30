@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   REINDEER_YEAR, REINDEER_HOURS, OPEN_NIGHTS, FINAL_NIGHT, SPECIAL_EVENTS,
-  location, parking, menu, formatNight, reindeerStatus, seasonWeeks,
+  location, parking, MENU_API, parseMenuFeed, formatNight, reindeerStatus, seasonWeeks,
 } from '../data/reindeerRoom';
 import TicketEvent from '../components/TicketEvent';
 import { karaokeBrunchUpcoming } from '../data/karaokeBrunch';
@@ -81,32 +82,55 @@ function DatesCalendar() {
 }
 
 function Menu() {
-  if (!menu.sections.length) {
+  const [feed, setFeed] = useState({ state: 'loading', items: [] });
+
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    fetch(MENU_API, { signal: controller.signal, headers: { Accept: 'application/json' } })
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
+      .then((json) => { if (!cancelled) setFeed({ state: 'ready', items: parseMenuFeed(json) }); })
+      .catch(() => { if (!cancelled) setFeed({ state: 'error', items: [] }); })
+      .finally(() => clearTimeout(timer));
+    return () => { cancelled = true; clearTimeout(timer); controller.abort(); };
+  }, []);
+
+  if (feed.state === 'loading') {
+    return <p className="rr-menu-loading" role="status">Pouring the menu&hellip;</p>;
+  }
+  if (!feed.items.length) {
     return (
       <div className="rr-menu-empty">
-        <p className="rr-script">Still being mixed&hellip;</p>
-        <p>The Reindeer Room menu is still being finalized. Check back here soon to see what&rsquo;s pouring.</p>
+        <p className="rr-script">Ask at the bar!</p>
+        <p>We couldn&rsquo;t load the cocktail menu just now. Our full list of holiday cocktails is waiting for you at the Reindeer Room.</p>
       </div>
     );
   }
   return (
-    <div className="rr-menu-grid">
-      {menu.sections.map((section) => (
-        <div className="rr-menu-section" key={section.title}>
-          <h3>{section.title}</h3>
-          <ul>
-            {section.items.map((item) => (
-              <li key={item.name}>
-                <div className="rr-menu-line">
-                  <span className="rr-menu-name">{item.name}</span>
-                  {item.price && <span className="rr-menu-price">{item.price}</span>}
-                </div>
-                {item.description && <p>{item.description}</p>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <div className="rr-menu-card">
+      <h3 className="rr-menu-card-title">Signature Cocktails</h3>
+      <ul className="rr-menu-list">
+        {feed.items.map((item) => (
+          <li key={item.name}>
+            <div className="rr-menu-line">
+              <span className="rr-menu-name">{item.name}</span>
+              <span className="rr-menu-dots" aria-hidden="true" />
+              {item.price && <span className="rr-menu-price">{item.price}</span>}
+            </div>
+            {(item.description || item.naOption) && (
+              <p className="rr-menu-desc">
+                {item.description}
+                {item.naOption && <span className="rr-menu-na">N/A available</span>}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="rr-menu-foot">Prices before tax &middot; 21+ with valid ID &middot; Beer, wine &amp; more at the bar</p>
     </div>
   );
 }

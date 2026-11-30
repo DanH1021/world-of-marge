@@ -367,3 +367,54 @@
   .rr-night-list li span:last-child,
   .rr-night-list li.is-event a { white-space: normal; text-align: right; }
 }
+
+/* ---- Live menu (from the POS) ---- */
+.rr-menu-loading { text-align: center; color: var(--rr-muted); font-weight: 700; }
+.rr-menu-card {
+  max-width: 860px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(18, 55, 42, 0.12);
+  padding: 32px 40px 24px;
+  border-top: 6px solid var(--red);
+}
+.rr-menu-card-title {
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pine-3);
+  margin: 0 0 18px;
+}
+.rr-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 48px;
+}
+.rr-menu-list li { padding: 12px 0; border-bottom: 1px dashed var(--rr-line); break-inside: avoid; }
+.rr-menu-line { display: flex; align-items: baseline; gap: 8px; }
+.rr-menu-name { font-weight: 900; font-size: 1.08rem; color: var(--pine); }
+.rr-menu-dots { flex: 1; border-bottom: 2px dotted var(--rr-line); transform: translateY(-4px); min-width: 12px; }
+.rr-menu-price { font-weight: 900; color: var(--red); white-space: nowrap; }
+.rr-menu-desc { margin: 4px 0 0; color: var(--rr-muted); font-size: 0.95rem; line-height: 1.5; }
+.rr-menu-na {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e6f0ea;
+  color: var(--pine-3);
+  font-size: 0.72rem;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+.rr-menu-foot { margin: 18px 0 0; text-align: center; font-size: 0.85rem; color: var(--rr-muted); }
+@media (max-width: 720px) {
+  .rr-menu-card { padding: 24px 20px 18px; }
+  .rr-menu-list { grid-template-columns: 1fr; }
+}

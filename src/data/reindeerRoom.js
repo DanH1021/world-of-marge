@@ -39,16 +39,27 @@ export const parking = {
 };
 
 /**
- * The menu. While `sections` is empty the page shows a "menu coming soon"
- * note. To publish it, fill in sections like:
- *
- *   { title: 'Holiday Cocktails', items: [
- *       { name: 'Rudolph’s Mule', description: 'Cranberry, lime, ginger beer', price: '10' },
- *   ] },
+ * The menu comes live from the Reindeer Room POS — edit cocktails, prices and
+ * descriptions there (Manager → Menu, category "RR Signature") and the
+ * website follows within about a minute. Only RR Signature cocktails are
+ * published; Santa's Speakeasy drinks are never included.
  */
-export const menu = {
-  sections: [],
-};
+export const MENU_API = 'https://reindeer.worldofmarge.com/api/menu';
+
+/** Tolerant parse of the POS menu feed. */
+export function parseMenuFeed(json) {
+  const items = Array.isArray(json?.items) ? json.items : [];
+  return items
+    .filter((i) => i && typeof i.name === 'string' && i.name.trim())
+    .map((i) => ({
+      name: i.name.trim(),
+      description: typeof i.description === 'string' ? i.description.trim() : '',
+      price: typeof i.price_display === 'string' && i.price_display
+        ? i.price_display
+        : Number.isFinite(i.price) ? '$' + (i.price % 100 ? (i.price / 100).toFixed(2) : String(i.price / 100)) : '',
+      naOption: !!i.na_option,
+    }));
+}
 
 /* ---- Date helpers (all in America/Chicago) ---- */
 
