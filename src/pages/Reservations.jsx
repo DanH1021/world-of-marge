@@ -10,6 +10,7 @@ import {
   getBookableDates,
 } from '../data/reservationConfig';
 import { bookReservation, fetchOccupiedKeys } from '../lib/firebaseReservations';
+import { reindeerSeasonActive, location as reindeerLocation, REINDEER_HOURS } from '../data/reindeerRoom';
 import './Reservations.css';
 
 const PARTY_SIZE_OPTIONS = Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1);
@@ -18,7 +19,28 @@ function emptyContact() {
   return { name: '', phone: '', email: '', notes: '' };
 }
 
+/** Big "this is NOT the Reindeer Room" notice — shown while the pop-up is running. */
+function ReindeerNotice() {
+  if (!reindeerSeasonActive()) return null;
+  return (
+    <aside className="res-rr-notice" aria-labelledby="res-rr-notice-title">
+      <p className="res-rr-notice-kicker">Heads up: Supper Club only</p>
+      <h2 id="res-rr-notice-title">
+        Looking for the Reindeer Room? <span>No reservation needed.</span>
+      </h2>
+      <p>
+        This page books tables at <strong>Marge&rsquo;s Supper Club only</strong> (Roberts Alley).
+        We do <strong>not</strong> take reservations for <strong>Marge&rsquo;s Reindeer Room</strong>{' '}
+        at {reindeerLocation.address}. Just come on in, Thu&ndash;Sat {REINDEER_HOURS}.
+      </p>
+      <Link to="/fargo/reindeer-room" className="res-rr-notice-link">Reindeer Room dates &amp; info &rarr;</Link>
+    </aside>
+  );
+}
+
 export default function Reservations() {
+  const seasonOn = reindeerSeasonActive();
+  const [understood, setUnderstood] = useState(false);
   const bookableDates = useMemo(() => getBookableDates(), []);
 
   const [partySize, setPartySize] = useState('');
@@ -85,6 +107,7 @@ export default function Reservations() {
     else if (contact.phone.length > 30) errors.phone = 'Phone number is too long.';
     if (contact.email && contact.email.length > 120) errors.email = 'Email is too long.';
     if (contact.notes.length > 500) errors.notes = 'Notes are limited to 500 characters.';
+    if (seasonOn && !understood) errors.understood = 'Please confirm this reservation is for the Supper Club, not the Reindeer Room.';
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -138,6 +161,7 @@ export default function Reservations() {
     setFieldErrors({});
     setSubmitStatus('idle');
     setConfirmation(null);
+    setUnderstood(false);
   }
 
   if (confirmation) {
@@ -145,7 +169,7 @@ export default function Reservations() {
       <div className="brand-supper-club">
         <PageHero
           eyebrow="Marge's Supper Club"
-          title="You're Booked"
+          title="You're Booked at the Supper Club"
           subtitle="Save this number — we mean it."
           image={images.supperDinnerTable}
         />
@@ -155,9 +179,15 @@ export default function Reservations() {
               <p className="eyebrow">Confirmation Number</p>
               <p className="res-confirm-number">{confirmation.confirmationNumber}</p>
               <p className="res-confirm-detail">
-                A table for {confirmation.partySize} at {formatTime12h(confirmation.time)} on{' '}
-                {formatDateLabel(confirmation.dateKey)}.
+                A table for {confirmation.partySize} at <strong>Marge&rsquo;s Supper Club</strong> at{' '}
+                {formatTime12h(confirmation.time)} on {formatDateLabel(confirmation.dateKey)}.
               </p>
+              {seasonOn && (
+                <p className="res-confirm-rr">
+                  This is a <strong>Supper Club</strong> reservation. It is <strong>not</strong> a reservation
+                  for the Reindeer Room (no reservations needed there &mdash; just walk in).
+                </p>
+              )}
               <p className="res-confirm-warning">
                 We will <strong>not</strong> be emailing you a confirmation. Please take a screenshot or
                 write down your confirmation number — you&rsquo;ll need it to look up or cancel this
@@ -182,18 +212,20 @@ export default function Reservations() {
     <div className="brand-supper-club">
       <PageHero
         eyebrow="Marge's Supper Club"
-        title="Reserve a Table"
-        subtitle="Thursday, Friday, and Saturday evenings. Booked online, no phone call needed."
+        title="Reserve a Supper Club Table"
+        subtitle="Reservations for Marge's Supper Club only. Thursday, Friday, and Saturday evenings, booked online."
         image={images.supperDinnerTable}
       />
 
       <section className="section">
         <div className="container res-container">
+          <ReindeerNotice />
           <p className="res-manage-link">
             Already have a reservation? <Link to="/reservations/manage">Manage it here</Link>.
           </p>
 
           <ul className="res-policy">
+            <li>Reservations are for Marge&rsquo;s Supper Club only{seasonOn ? ' — not the Reindeer Room' : ''}.</li>
             <li>Guests must be 21 or older.</li>
             <li>Same-day reservations must be booked by 3:00 PM.</li>
           </ul>
@@ -334,8 +366,29 @@ export default function Reservations() {
                   {fieldErrors.notes && <span className="res-field-error">{fieldErrors.notes}</span>}
                 </label>
 
+                {seasonOn && (
+                  <div className={`res-understand${fieldErrors.understood ? ' has-error' : ''}`}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={understood}
+                        onChange={(e) => setUnderstood(e.target.checked)}
+                        aria-describedby={fieldErrors.understood ? 'res-understand-error' : undefined}
+                        aria-invalid={fieldErrors.understood ? 'true' : undefined}
+                      />
+                      <span>
+                        I understand this reservation is for <strong>Marge&rsquo;s Supper Club</strong>, not the
+                        Reindeer Room. (The Reindeer Room doesn&rsquo;t take reservations.)
+                      </span>
+                    </label>
+                    {fieldErrors.understood && (
+                      <span id="res-understand-error" className="res-field-error">{fieldErrors.understood}</span>
+                    )}
+                  </div>
+                )}
+
                 <button className="btn btn-primary" type="submit" disabled={submitStatus === 'submitting'}>
-                  {submitStatus === 'submitting' ? 'Booking…' : 'Confirm Reservation'}
+                  {submitStatus === 'submitting' ? 'Booking…' : 'Confirm Supper Club Reservation'}
                 </button>
               </form>
             </div>

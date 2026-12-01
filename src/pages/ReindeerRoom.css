@@ -418,3 +418,6 @@
   .rr-menu-card { padding: 24px 20px 18px; }
   .rr-menu-list { grid-template-columns: 1fr; }
 }
+
+.rr-walkin { margin: -4px 0 16px; font-size: 1.05rem; font-weight: 700; color: var(--pine); }
+.rr-walkin strong { color: var(--red); }

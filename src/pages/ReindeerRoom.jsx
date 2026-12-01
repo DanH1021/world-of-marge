@@ -151,6 +151,7 @@ export default function ReindeerRoom() {
             <br />
             Plus one final night: Wednesday, Dec 23
           </p>
+          <p className="rr-walkin"><strong>No reservations</strong> &mdash; just walk in!</p>
           <StatusPill />
           <div className="rr-actions">
             <a href="#dates" className="rr-btn rr-btn-red">See the Dates</a>
@@ -183,6 +184,10 @@ export default function ReindeerRoom() {
             <div>
               <dt>Where</dt>
               <dd>{location.address}, {location.city}<br />{location.note}</dd>
+            </div>
+            <div>
+              <dt>Reservations</dt>
+              <dd>Not needed &mdash; walk-ins only<br />(Online reservations are for the Supper Club)</dd>
             </div>
             <div>
               <dt>Parking</dt>

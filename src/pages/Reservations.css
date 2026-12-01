@@ -167,3 +167,57 @@
     padding: 32px 22px;
   }
 }
+
+/* ---- Reindeer Room confusion guard (shown during the pop-up season) ---- */
+.res-rr-notice {
+  margin: -24px 0 0;
+  padding: 22px 24px 20px;
+  background: #fff8ec;
+  border: 3px solid #b3122e;
+  border-left-width: 10px;
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.res-rr-notice-kicker {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b3122e;
+}
+.res-rr-notice h2 {
+  margin: 0 0 10px;
+  font-size: clamp(1.4rem, 3.2vw, 1.9rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+.res-rr-notice h2 span { color: #b3122e; white-space: nowrap; }
+.res-rr-notice p { margin: 0 0 12px; font-size: 1.02rem; line-height: 1.55; color: var(--ink); }
+.res-rr-notice-link {
+  font-weight: 700;
+  color: #12372a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 520px) { .res-rr-notice h2 span { white-space: normal; } }
+
+.res-understand {
+  padding: 14px 16px;
+  background: #fff8ec;
+  border: 2px solid var(--cream-line);
+  border-radius: var(--radius);
+}
+.res-understand.has-error { border-color: #b3122e; }
+.res-understand label { display: flex; gap: 12px; align-items: flex-start; font-size: 0.98rem; line-height: 1.45; cursor: pointer; }
+.res-understand input { width: 22px; height: 22px; flex-shrink: 0; margin-top: 1px; accent-color: #b3122e; }
+.res-understand .res-field-error { display: block; margin-top: 8px; }
+
+.res-confirm-rr {
+  background: #fff8ec;
+  border: 2px solid #b3122e;
+  padding: 14px 18px;
+  font-size: 0.98rem;
+  margin: 20px 0 0;
+  color: var(--ink);
+}
