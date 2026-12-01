@@ -163,6 +163,32 @@ export async function getReservationsByNamePhone(name, phone) {
 }
 
 /**
+ * Finds this guest's other active reservations on the same date, to warn
+ * about likely duplicates before booking. Matches the last-4 of the phone
+ * with either the last name OR the first name, so "Mary" and "Mary Klabo"
+ * with the same phone are caught. Uses only the public lookup index — never
+ * signs in. Returns [] on no match.
+ */
+export async function findSameDayReservations(name, phone, dateKey) {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+  const keys = new Set([computeLookupKey(name, phone)]);
+  if (parts.length > 1) keys.add(computeLookupKey(parts[0], phone));
+  const found = new Map();
+  for (const key of keys) {
+    if (key.startsWith('_') || key.endsWith('_')) continue;
+    const db = getDb();
+    const lookupSnap = await getDoc(doc(db, 'reservationLookup', key));
+    if (!lookupSnap.exists()) continue;
+    const numbers = lookupSnap.data().confirmationNumbers || [];
+    const results = await Promise.all(numbers.map((num) => getReservationByConfirmation(num).catch(() => null)));
+    for (const r of results) {
+      if (r && r.date === dateKey && r.status !== 'cancelled') found.set(r.confirmationNumber, r);
+    }
+  }
+  return [...found.values()].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+}
+
+/**
  * Cancels a reservation: flips both docs' status to 'cancelled' in one
  * atomic batch, immediately freeing the slot. Returns the reservation as it
  * was before cancelling (useful for a "you cancelled X" confirmation).

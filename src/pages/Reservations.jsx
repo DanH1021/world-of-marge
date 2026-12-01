@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { images } from '../data/placeholderImages';
@@ -9,7 +9,7 @@ import {
   formatTime12h,
   getBookableDates,
 } from '../data/reservationConfig';
-import { bookReservation, fetchOccupiedKeys } from '../lib/firebaseReservations';
+import { bookReservation, fetchOccupiedKeys, findSameDayReservations } from '../lib/firebaseReservations';
 import { reindeerSeasonActive, location as reindeerLocation, REINDEER_HOURS } from '../data/reindeerRoom';
 import './Reservations.css';
 
@@ -41,6 +41,10 @@ function ReindeerNotice() {
 export default function Reservations() {
   const seasonOn = reindeerSeasonActive();
   const [understood, setUnderstood] = useState(false);
+  // Possible-duplicate warning: existing same-day bookings for this guest
+  const [duplicates, setDuplicates] = useState(null);
+  const dupOkFor = useRef(''); // guest said "yes, book another" for this date/name/phone
+  const dupRef = useRef(null);
   const bookableDates = useMemo(() => getBookableDates(), []);
 
   const [partySize, setPartySize] = useState('');
@@ -87,6 +91,14 @@ export default function Reservations() {
     };
   }, [dateKey, partySize, readyForTimes]);
 
+  useEffect(() => {
+    if (duplicates && dupRef.current) dupRef.current.focus();
+  }, [duplicates]);
+
+  useEffect(() => {
+    setDuplicates(null);
+  }, [contact.name, contact.phone, dateKey, selectedTime]);
+
   function handlePartySizeChange(value) {
     if (value === '11+') {
       setLargeParty(true);
@@ -117,6 +129,24 @@ export default function Reservations() {
     if (!selectedTime || !validateContact()) return;
 
     setSubmitStatus('submitting');
+
+    // Before booking, check whether this guest already has a table that day.
+    // If so, show a notice and let them decide. A failed check never blocks booking.
+    const dupSig = `${dateKey}|${contact.name.trim().toLowerCase()}|${contact.phone.replace(/\D/g, '')}`;
+    if (dupOkFor.current !== dupSig) {
+      try {
+        const existing = await findSameDayReservations(contact.name.trim(), contact.phone.trim(), dateKey);
+        if (existing.length) {
+          setDuplicates({ sig: dupSig, list: existing });
+          setSubmitStatus('idle');
+          return;
+        }
+      } catch (err) {
+        console.error('Duplicate check failed (continuing):', err);
+      }
+    }
+    setDuplicates(null);
+
     try {
       const confirmationNumber = await bookReservation({
         date: dateKey,
@@ -162,6 +192,8 @@ export default function Reservations() {
     setSubmitStatus('idle');
     setConfirmation(null);
     setUnderstood(false);
+    setDuplicates(null);
+    dupOkFor.current = '';
   }
 
   if (confirmation) {
@@ -387,9 +419,40 @@ export default function Reservations() {
                   </div>
                 )}
 
+                {duplicates && (
+                  <div className="res-dup" role="alert" ref={dupRef} tabIndex={-1}>
+                    <p className="res-dup-title">Looks like you already have a reservation that day</p>
+                    <ul>
+                      {duplicates.list.map((r) => (
+                        <li key={r.confirmationNumber}>
+                          <strong>{formatDateLabel(r.date)} at {formatTime12h(r.time)}</strong>, party of {r.partySize}
+                          {' '}&middot; Confirmation #{r.confirmationNumber}
+                        </li>
+                      ))}
+                    </ul>
+                    <p>
+                      Did you mean to book <strong>another</strong> table? If you&rsquo;re trying to change your
+                      reservation, please manage or cancel the existing one instead so we don&rsquo;t hold two tables.
+                    </p>
+                    <div className="res-dup-actions">
+                      <Link to="/reservations/manage" className="btn btn-outline">Manage my existing reservation</Link>
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        onClick={() => { dupOkFor.current = duplicates.sig; }}
+                        disabled={submitStatus === 'submitting'}
+                      >
+                        Yes, book an additional table
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!duplicates && (
                 <button className="btn btn-primary" type="submit" disabled={submitStatus === 'submitting'}>
                   {submitStatus === 'submitting' ? 'Booking…' : 'Confirm Supper Club Reservation'}
                 </button>
+                )}
               </form>
             </div>
           )}
