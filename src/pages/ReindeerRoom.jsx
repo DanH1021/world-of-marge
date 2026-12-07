@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  REINDEER_YEAR, REINDEER_HOURS, OPEN_NIGHTS, FINAL_NIGHT, SPECIAL_EVENTS,
+  REINDEER_YEAR, REINDEER_WEEKLY, nightHours, OPEN_NIGHTS, FINAL_NIGHT, SPECIAL_EVENTS,
   location, parking, MENU_API, parseMenuFeed, formatNight, reindeerStatus, seasonWeeks,
 } from '../data/reindeerRoom';
 import TicketEvent from '../components/TicketEvent';
@@ -11,8 +11,8 @@ import './ReindeerRoom.css';
 function StatusPill() {
   const s = reindeerStatus();
   let text;
-  if (s.state === 'open') text = 'Open now · until 9pm';
-  else if (s.state === 'tonight') text = `Open tonight · ${REINDEER_HOURS}`;
+  if (s.state === 'open') text = `Open now · until ${s.hours.closeLabel}`;
+  else if (s.state === 'tonight') text = `Open tonight · ${s.hours.label}`;
   else if (s.state === 'upcoming' && s.next === OPEN_NIGHTS[0]) text = `Opening night: ${formatNight(s.next, true)}`;
   else if (s.state === 'upcoming') text = `Next open night: ${formatNight(s.next, true)}`;
   else text = `That’s a wrap for ${REINDEER_YEAR}. See you next holiday season!`;
@@ -62,19 +62,19 @@ function DatesCalendar() {
                 role="cell"
                 key={iso}
                 className={`rr-cal-day${open ? ' is-open' : ''}${final ? ' is-final' : ''}${past ? ' is-past' : ''}${iso === today ? ' is-today' : ''}`}
-                aria-label={`${formatNight(iso, true)}: ${open ? `open ${REINDEER_HOURS}` : 'closed'}`}
+                aria-label={`${formatNight(iso, true)}: ${open ? `open ${nightHours(iso).label}` : 'closed'}`}
               >
                 <span className="rr-cal-num" aria-hidden="true">
                   {showMonth && <small>{MONTHS[m - 1]} </small>}{d}
                 </span>
-                {open && <span className="rr-cal-tag" aria-hidden="true">{final ? 'Last call' : '4–9'}</span>}
+                {open && <span className="rr-cal-tag" aria-hidden="true">{final ? `Last call ${nightHours(iso).short}` : nightHours(iso).short}</span>}
               </span>
             );
           })}
         </div>
       ))}
       <p className="rr-cal-legend">
-        <span><i className="rr-key rr-key-open" aria-hidden="true" /> Open {REINDEER_HOURS}</span>
+        <span><i className="rr-key rr-key-open" aria-hidden="true" /> Open (hours on each day)</span>
         <span><i className="rr-key rr-key-event" aria-hidden="true" /> Ticketed event &mdash; tap for tickets</span>
       </p>
     </div>
@@ -145,7 +145,9 @@ export default function ReindeerRoom() {
             <img src="/brand/reindeer-room-logo.png" alt="Marge's Reindeer Room" width="1600" height="585" />
           </h1>
           <p className="rr-hero-dates">
-            Thursdays, Fridays &amp; Saturdays &middot; {REINDEER_HOURS}
+            Thursdays &amp; Fridays &middot; 4pm &ndash; 9pm
+            <br />
+            Saturdays &middot; 2pm &ndash; 11pm
             <br />
             Nov 27 &ndash; Dec 19
             <br />
@@ -179,7 +181,7 @@ export default function ReindeerRoom() {
           <dl className="rr-facts">
             <div>
               <dt>When</dt>
-              <dd>Thu &ndash; Sat, {REINDEER_HOURS}<br />Nov 27 &ndash; Dec 19 + Wed, Dec 23</dd>
+              <dd>{REINDEER_WEEKLY}<br />Nov 27 &ndash; Dec 19 + Wed, Dec 23 (4pm &ndash; 9pm)</dd>
             </div>
             <div>
               <dt>Where</dt>
@@ -202,7 +204,7 @@ export default function ReindeerRoom() {
           <div className="rr-head">
             <h2 id="rr-dates-heading" className="rr-script">Open Nights</h2>
             <p>
-              {OPEN_NIGHTS.length} nights, {REINDEER_HOURS} every night we&rsquo;re open &mdash; plus the{' '}
+              {OPEN_NIGHTS.length} nights: {REINDEER_WEEKLY}, and a final Wednesday 4pm &ndash; 9pm &mdash; plus the{' '}
               <Link to="/karaoke-brunch">Christmas Karaoke Brunch</Link> on Sunday, Dec 20.
             </p>
           </div>
@@ -219,7 +221,7 @@ export default function ReindeerRoom() {
                 ) : (
                   <li key={iso} className={iso === FINAL_NIGHT ? 'is-final' : ''}>
                     <span>{formatNight(iso)}</span>
-                    <span>{iso === FINAL_NIGHT ? `Final night · ${REINDEER_HOURS}` : REINDEER_HOURS}</span>
+                    <span>{iso === FINAL_NIGHT ? `Final night · ${nightHours(iso).label}` : nightHours(iso).label}</span>
                   </li>
                 )
               )}

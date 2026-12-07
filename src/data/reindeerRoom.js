@@ -6,9 +6,24 @@
  */
 
 export const REINDEER_YEAR = 2026;
-export const REINDEER_HOURS = '4pm – 9pm';
-export const REINDEER_OPEN = '16:00';
-export const REINDEER_CLOSE = '21:00';
+/**
+ * Hours by night. Saturdays run 2pm – 11pm; every other open night
+ * (Thu, Fri and the final Wednesday) runs 4pm – 9pm.
+ */
+const DEFAULT_HOURS = { label: '4pm – 9pm', short: '4–9', open: '16:00', close: '21:00', closeLabel: '9pm' };
+const HOURS_BY_WEEKDAY = {
+  6: { label: '2pm – 11pm', short: '2–11', open: '14:00', close: '23:00', closeLabel: '11pm' }, // Saturday
+};
+
+/** Hours for a given night ("2026-12-12" -> { label, short, open, close, closeLabel }). */
+export function nightHours(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return HOURS_BY_WEEKDAY[weekday] || DEFAULT_HOURS;
+}
+
+/** One-line weekly summary, used wherever hours are listed together. */
+export const REINDEER_WEEKLY = 'Thu & Fri 4pm – 9pm · Sat 2pm – 11pm';
 
 /** Every night the Reindeer Room is open (YYYY-MM-DD, Fargo time). */
 export const OPEN_NIGHTS = [
@@ -94,11 +109,12 @@ export function formatNight(iso, long = false) {
 export function reindeerStatus() {
   const { date, time } = fargoNow();
   if (OPEN_NIGHTS.includes(date)) {
-    if (time < REINDEER_OPEN) return { state: 'tonight', next: date };
-    if (time < REINDEER_CLOSE) return { state: 'open', next: date };
+    const h = nightHours(date);
+    if (time < h.open) return { state: 'tonight', next: date, hours: h };
+    if (time < h.close) return { state: 'open', next: date, hours: h };
   }
   const next = OPEN_NIGHTS.find((n) => n > date);
-  return next ? { state: 'upcoming', next } : { state: 'over' };
+  return next ? { state: 'upcoming', next, hours: nightHours(next) } : { state: 'over' };
 }
 
 /** True from now until the season's over — used to show/hide promos. */

@@ -45,7 +45,7 @@ export const hours = {
 /** Note shown in place of a schedule when a concept's hours are null. */
 export const hoursNote = {
   luckyLounge: 'Hours vary',
-  reindeerRoom: 'Holiday pop-up: Thu – Sat 4pm – 9pm, Nov 27 – Dec 19, plus Wed, Dec 23',
+  reindeerRoom: 'Holiday pop-up: Thu & Fri 4pm – 9pm, Sat 2pm – 11pm, Nov 27 – Dec 19, plus Wed, Dec 23 (4pm – 9pm)',
 };
 
 /**

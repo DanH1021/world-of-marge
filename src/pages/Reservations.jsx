@@ -10,7 +10,7 @@ import {
   getBookableDates,
 } from '../data/reservationConfig';
 import { bookReservation, fetchOccupiedKeys, findSameDayReservations } from '../lib/firebaseReservations';
-import { reindeerSeasonActive, location as reindeerLocation, REINDEER_HOURS } from '../data/reindeerRoom';
+import { reindeerSeasonActive, location as reindeerLocation, REINDEER_WEEKLY } from '../data/reindeerRoom';
 import './Reservations.css';
 
 const PARTY_SIZE_OPTIONS = Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1);
@@ -31,7 +31,7 @@ function ReindeerNotice() {
       <p>
         This page books tables at <strong>Marge&rsquo;s Supper Club only</strong> (Roberts Alley).
         We do <strong>not</strong> take reservations for <strong>Marge&rsquo;s Reindeer Room</strong>{' '}
-        at {reindeerLocation.address}. Just come on in, Thu&ndash;Sat {REINDEER_HOURS}.
+        at {reindeerLocation.address}. Just come on in: {REINDEER_WEEKLY}.
       </p>
       <Link to="/fargo/reindeer-room" className="res-rr-notice-link">Reindeer Room dates &amp; info &rarr;</Link>
     </aside>

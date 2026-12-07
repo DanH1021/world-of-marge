@@ -1,15 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { nav } from '../data/site';
-import { reindeerStatus, formatNight, OPEN_NIGHTS, REINDEER_HOURS } from '../data/reindeerRoom';
+import { reindeerStatus, formatNight, OPEN_NIGHTS } from '../data/reindeerRoom';
 import './Header.css';
 
 function ReindeerStrip() {
   const s = reindeerStatus();
   if (s.state === 'over') return null;
   let when;
-  if (s.state === 'open') when = 'Open now until 9pm';
-  else if (s.state === 'tonight') when = `Open tonight ${REINDEER_HOURS}`;
+  if (s.state === 'open') when = `Open now until ${s.hours.closeLabel}`;
+  else if (s.state === 'tonight') when = `Open tonight ${s.hours.label}`;
   else if (s.next === OPEN_NIGHTS[0]) when = `Opens ${formatNight(s.next)}`;
   else when = `Next open ${formatNight(s.next)}`;
   return (
