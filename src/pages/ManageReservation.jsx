@@ -8,6 +8,7 @@ import {
   getReservationByConfirmation,
   getReservationsByNamePhone,
 } from '../lib/firebaseReservations';
+import ReservationChange, { canChangeOnline } from '../components/ReservationChange';
 import './ManageReservation.css';
 
 const STATUS_LABELS = {
@@ -18,7 +19,8 @@ const STATUS_LABELS = {
   'no-show': 'No-show',
 };
 
-function ReservationCard({ reservation, onCancelled }) {
+function ReservationCard({ reservation, onCancelled, onChanged, changeInfo }) {
+  const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [cancelState, setCancelState] = useState('idle'); // idle | cancelling | error
 
@@ -49,10 +51,46 @@ function ReservationCard({ reservation, onCancelled }) {
       </p>
       <p className="manage-card-name">{reservation.name}</p>
 
-      {reservation.status === 'confirmed' && !confirming && (
-        <button className="btn btn-outline btn-sm" onClick={() => setConfirming(true)}>
-          Cancel This Reservation
-        </button>
+      {changeInfo && (
+        <p className="manage-changed" role="status">
+          {changeInfo.restored ? (
+            <>
+              <strong>We couldn&rsquo;t make that change</strong> (that table was just taken), so your original
+              reservation is still held. Its confirmation number is now <strong>#{reservation.confirmationNumber}</strong>.
+            </>
+          ) : (
+            <>
+              <strong>Updated!</strong> Your new confirmation number is <strong>#{reservation.confirmationNumber}</strong>.{' '}
+              {changeInfo.oldCancelled
+                ? `Your old number (#${changeInfo.oldNumber}) is no longer valid.`
+                : `We couldn't cancel your old reservation #${changeInfo.oldNumber} automatically, so please cancel it too.`}
+            </>
+          )}
+        </p>
+      )}
+
+      {editing && (
+        <ReservationChange
+          reservation={reservation}
+          onClose={() => setEditing(false)}
+          onChanged={(updated, info) => {
+            setEditing(false);
+            onChanged(reservation.confirmationNumber, updated, info);
+          }}
+        />
+      )}
+
+      {reservation.status === 'confirmed' && !confirming && !editing && (
+        <div className="manage-card-actions">
+          {canChangeOnline(reservation) && (
+            <button className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>
+              Change Party Size, Date or Time
+            </button>
+          )}
+          <button className="btn btn-outline btn-sm" onClick={() => setConfirming(true)}>
+            Cancel This Reservation
+          </button>
+        </div>
       )}
 
       {reservation.status === 'confirmed' && confirming && (
@@ -118,6 +156,16 @@ export default function ManageReservation() {
       console.error('Lookup failed:', err);
       setSearchStatus('error');
     }
+  }
+
+  const [changeInfo, setChangeInfo] = useState({});
+
+  function handleChanged(oldNumber, updated, info) {
+    setResults((prev) => [
+      updated,
+      ...prev.filter((r) => r.confirmationNumber !== oldNumber && r.confirmationNumber !== updated.confirmationNumber),
+    ]);
+    setChangeInfo((m) => ({ ...m, [updated.confirmationNumber]: info }));
   }
 
   function handleCancelled(confirmationNumber) {
@@ -214,7 +262,13 @@ export default function ManageReservation() {
           {results.length > 0 && (
             <div className="manage-results">
               {results.map((r) => (
-                <ReservationCard key={r.confirmationNumber} reservation={r} onCancelled={handleCancelled} />
+                <ReservationCard
+                  key={r.confirmationNumber}
+                  reservation={r}
+                  onCancelled={handleCancelled}
+                  onChanged={handleChanged}
+                  changeInfo={changeInfo[r.confirmationNumber]}
+                />
               ))}
             </div>
           )}

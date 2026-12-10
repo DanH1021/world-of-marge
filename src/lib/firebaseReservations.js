@@ -212,6 +212,58 @@ export async function cancelReservation(confirmationNumber) {
   return { ...r, confirmationNumber, status: 'cancelled' };
 }
 
+/**
+ * Changes a reservation's party size, date and/or time.
+ *
+ * Uses only the two operations the public rules already allow (book a slot,
+ * cancel a reservation), so it never needs to sign in. The guest gets a NEW
+ * confirmation number; the old one is cancelled.
+ *  - Moving to a different table/time: book the new slot FIRST, then cancel
+ *    the old one, so the guest is never left without a table.
+ *  - Same table + time (e.g. only the party size changed): release the slot,
+ *    rebook it, and if that fails, put the original reservation back.
+ * Returns { confirmationNumber, oldCancelled }.
+ */
+export async function changeReservation(old, next) {
+  const changeNote = `[Changed online from #${old.confirmationNumber}: was party of ${old.partySize}, ${old.date} ${old.time}]`;
+  const notes = `${old.notes ? `${old.notes} ` : ''}${changeNote}`.slice(0, 500);
+  const guest = { name: old.name, phone: old.phone, email: old.email || '' };
+  const sameSlot = old.date === next.date && old.tableId === next.tableId && old.time === next.time;
+
+  if (!sameSlot) {
+    const confirmationNumber = await bookReservation({ ...guest, ...next, notes });
+    let oldCancelled = true;
+    try {
+      await cancelReservation(old.confirmationNumber);
+    } catch (err) {
+      console.error('New reservation booked, but cancelling the old one failed:', err);
+      oldCancelled = false;
+    }
+    return { confirmationNumber, oldCancelled };
+  }
+
+  await cancelReservation(old.confirmationNumber);
+  try {
+    const confirmationNumber = await bookReservation({ ...guest, ...next, notes });
+    return { confirmationNumber, oldCancelled: true };
+  } catch (err) {
+    // Put the original booking back so the guest doesn't lose their table.
+    try {
+      err.restoredConfirmation = await bookReservation({
+        ...guest,
+        date: old.date,
+        time: old.time,
+        tableId: old.tableId,
+        partySize: old.partySize,
+        notes: `${old.notes ? `${old.notes} ` : ''}[Restored after a failed online change of #${old.confirmationNumber}]`.slice(0, 500),
+      });
+    } catch (restoreErr) {
+      console.error('Could not restore the original reservation:', restoreErr);
+    }
+    throw err;
+  }
+}
+
 export function tableLabel(tableId) {
   return TABLES.find((t) => t.id === tableId)?.label || tableId;
 }

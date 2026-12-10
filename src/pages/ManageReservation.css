@@ -124,3 +124,63 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ---- Change party size / date / time ---- */
+.manage-card-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.manage-change {
+  margin-top: 4px;
+  padding: 18px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.manage-change-title { margin: 0; font-weight: 800; font-size: 1.05rem; }
+.manage-change-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.manage-change-label { margin: 0 0 8px; font-weight: 600; font-size: 0.9rem; }
+.manage-change .res-time-grid { gap: 8px; }
+.manage-change .res-option { padding: 10px 14px; font-size: 0.95rem; }
+.manage-current-tag {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.manage-changed {
+  margin: 0;
+  padding: 12px 14px;
+  background: #eef6ef;
+  border-left: 5px solid #2f6b4f;
+  line-height: 1.5;
+}
+.manage-field select {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  padding: 11px 12px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.manage-field select:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+.manage-change .res-time-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.manage-change .res-option {
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.manage-change .res-option:hover { box-shadow: 3px 3px 0 var(--ink); }
+.manage-change .res-option:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+.manage-change .res-option.is-selected { background: var(--ink); color: var(--paper); }
+.manage-change .btn-primary { color: var(--ink); } /* dark text on gold for contrast */
+.manage-card-actions .btn-primary { color: var(--ink); }
