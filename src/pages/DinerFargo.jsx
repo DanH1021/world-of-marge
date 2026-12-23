@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import SocialLinks from '../components/SocialLinks';
 import { images } from '../data/placeholderImages';
-import { concepts } from '../data/site';
+import { concepts, GIFT_CARD_URL } from '../data/site';
 import { HoursWeek } from '../components/Hours';
 import './Diner.css';
 
@@ -65,6 +65,7 @@ export default function DinerFargo() {
             <dl>
               <div className="info-row"><dt>Address</dt><dd>220 N Broadway Dr<br />Fargo, ND</dd></div>
               <div className="info-row"><dt>Phone</dt><dd>(701) 555-0139</dd></div>
+              <div className="info-row"><dt>Gift Cards</dt><dd><a href={GIFT_CARD_URL}>Buy gift cards</a><br />Good at the Diner, Supper Club &amp; Bar</dd></div>
               <div className="info-row"><dt>Follow</dt><dd><SocialLinks social={concepts.dinerFargo.social} /></dd></div>
             </dl>
             <Link to="/photos/diner-fargo" className="btn btn-outline">Take a Look Around</Link>
