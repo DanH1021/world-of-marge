@@ -13,6 +13,7 @@ import SupperClub from './pages/SupperClub';
 import LuckyLounge from './pages/LuckyLounge';
 import ReindeerRoom from './pages/ReindeerRoom';
 import KaraokeBrunch from './pages/KaraokeBrunch';
+import GiftCards from './pages/GiftCards';
 import DinerOttertail from './pages/DinerOttertail';
 import Shakers from './pages/Shakers';
 import ShakerMuseum from './pages/ShakerMuseum';
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="/find-your-marges" element={<FindYourMarges />} />
 
           <Route path="/catering" element={<Catering />} />
+          <Route path="/gift-cards" element={<GiftCards />} />
 
           <Route path="/careers" element={<Careers />} />
           <Route path="/privacy" element={<Privacy />} />

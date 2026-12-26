@@ -1,5 +1,9 @@
 import { images } from './placeholderImages';
 
+/** Gift cards are sold on our own /gift-cards page (Stripe). Good at the Diner, Supper Club and Bar. */
+export const GIFT_CARD_URL = '/gift-cards';
+export const GIFT_CARD_NOTE = 'Good at Marge’s Diner, Marge’s Supper Club and Marge’s Bar';
+
 export const nav = [
   { label: 'The World', to: '/' },
   {
@@ -18,6 +22,7 @@ export const nav = [
   { label: 'Photos', to: '/photos' },
   { label: 'Find Your Marge’s', to: '/find-your-marges' },
   { label: 'Bar Catering', to: '/catering' },
+  { label: 'Gift Cards', to: GIFT_CARD_URL },
   // Seasonal — only shown while the Reindeer Room season is on (see Header.jsx)
   { label: 'Reindeer Room', to: '/fargo/reindeer-room', seasonal: 'reindeerRoom' },
 ];
@@ -131,6 +136,7 @@ export const footerColumns = [
       { label: 'Photos', to: '/photos' },
       { label: "Find Your Marge's", to: '/find-your-marges' },
       { label: 'Bar Catering', to: '/catering' },
+      { label: 'Gift Cards', to: GIFT_CARD_URL },
       { label: 'Reservations', to: '/reservations' },
       { label: 'Manage My Reservation', to: '/reservations/manage' },
     ],

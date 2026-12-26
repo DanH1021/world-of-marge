@@ -95,6 +95,12 @@ export default function Header() {
                     ))}
                   </ul>
                 </li>
+              ) : item.href ? (
+                <li key={item.href}>
+                  <a href={item.href} className="nav-link" onClick={() => setOpen(false)}>
+                    {item.label}
+                  </a>
+                </li>
               ) : (
                 <li key={item.to}>
                   <NavLink

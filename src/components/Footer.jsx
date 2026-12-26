@@ -24,7 +24,7 @@ export default function Footer() {
               <ul>
                 {col.links.map((link) => (
                   <li key={link.to}>
-                    <Link to={link.to}>{link.label}</Link>
+                    {link.href ? <a href={link.href}>{link.label}</a> : <Link to={link.to}>{link.label}</Link>}
                     {link.sub && <span className="footer-sub">{link.sub}</span>}
                   </li>
                 ))}
