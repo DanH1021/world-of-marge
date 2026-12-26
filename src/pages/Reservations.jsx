@@ -9,7 +9,7 @@ import {
   formatTime12h,
   getBookableDates,
 } from '../data/reservationConfig';
-import { bookReservation, fetchOccupiedKeys, findSameDayReservations } from '../lib/firebaseReservations';
+import { bookReservation, fetchOccupiedKeys, fetchClosedDates, findSameDayReservations } from '../lib/firebaseReservations';
 import { reindeerSeasonActive, location as reindeerLocation, REINDEER_WEEKLY } from '../data/reindeerRoom';
 import './Reservations.css';
 
@@ -45,7 +45,29 @@ export default function Reservations() {
   const [duplicates, setDuplicates] = useState(null);
   const dupOkFor = useRef(''); // guest said "yes, book another" for this date/name/phone
   const dupRef = useRef(null);
-  const bookableDates = useMemo(() => getBookableDates(), []);
+  const allBookableDates = useMemo(() => getBookableDates(), []);
+
+  // Staff can mark specific one-off dates closed (holidays, private events)
+  // from the Team Portal — those must never be offered here even if they'd
+  // otherwise fall on a normal Thu/Fri/Sat. null = still loading; a failed
+  // fetch fails open (shows all dates) since the booking rule itself still
+  // blocks a closed date server-side as a backstop.
+  const [closedDateSet, setClosedDateSet] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchClosedDates()
+      .then((set) => { if (!cancelled) setClosedDateSet(set); })
+      .catch((err) => {
+        console.error('Failed to load closed dates (continuing):', err);
+        if (!cancelled) setClosedDateSet(new Set());
+      });
+    return () => { cancelled = true; };
+  }, []);
+  const datesReady = closedDateSet !== null;
+  const bookableDates = useMemo(
+    () => (closedDateSet ? allBookableDates.filter((dk) => !closedDateSet.has(dk)) : allBookableDates),
+    [allBookableDates, closedDateSet]
+  );
 
   const [partySize, setPartySize] = useState('');
   const [largeParty, setLargeParty] = useState(false);
@@ -287,15 +309,16 @@ export default function Reservations() {
 
               <label className="res-field">
                 <span>Date</span>
-                <select value={dateKey} onChange={(e) => setDateKey(e.target.value)} disabled={largeParty}>
+                <select value={dateKey} onChange={(e) => setDateKey(e.target.value)} disabled={largeParty || !datesReady}>
                   <option value="" disabled>
-                    Select&hellip;
+                    {datesReady ? 'Select\u2026' : 'Loading dates\u2026'}
                   </option>
-                  {bookableDates.map((dk) => (
-                    <option key={dk} value={dk}>
-                      {formatDateLabel(dk)}
-                    </option>
-                  ))}
+                  {datesReady &&
+                    bookableDates.map((dk) => (
+                      <option key={dk} value={dk}>
+                        {formatDateLabel(dk)}
+                      </option>
+                    ))}
                 </select>
               </label>
             </div>

@@ -215,3 +215,18 @@ export async function cancelReservation(confirmationNumber) {
 export function tableLabel(tableId) {
   return TABLES.find((t) => t.id === tableId)?.label || tableId;
 }
+
+/**
+ * Returns the set of "YYYY-MM-DD" date keys staff have marked closed (via
+ * the Team Portal's Admin → Reservations → Closed Dates tool) — holidays,
+ * private events, etc. These must never be offered as bookable even if
+ * they'd otherwise fall on a normal Thu/Fri/Sat. This is the UI-side half
+ * of the feature: the `reservations` collection's `create` rule also
+ * checks this collection server-side as a backstop, in case this fetch
+ * fails, is slow, or is skipped somehow.
+ */
+export async function fetchClosedDates() {
+  const db = getDb();
+  const snap = await getDocs(collection(db, 'closedDates'));
+  return new Set(snap.docs.map((d) => d.id));
+}
