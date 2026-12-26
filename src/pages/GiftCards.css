@@ -1,0 +1,75 @@
+/* ==========================================================================
+   Gift cards (/gift-cards) — checkout is on Stripe
+   ========================================================================== */
+.gc-container { max-width: 680px; }
+.gc-form { display: flex; flex-direction: column; gap: 28px; }
+.gc-group {
+  border: 2px solid var(--ink);
+  background: #fff;
+  padding: 22px 22px 24px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gc-group legend {
+  padding: 0 8px;
+  margin-left: -8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+.gc-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.gc-amount, .gc-option {
+  position: relative;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.gc-amount input, .gc-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gc-amount span {
+  display: block;
+  text-align: center;
+  padding: 16px 8px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+.gc-amount.is-selected, .gc-option.is-selected { background: var(--ink); color: var(--paper); }
+.gc-amount:has(input:focus-visible), .gc-option:has(input:focus-visible) { outline: 3px solid var(--rust); outline-offset: 2px; }
+.gc-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 0.92rem; }
+.gc-field select, .gc-field input {
+  font: inherit;
+  font-weight: 500;
+  font-size: 1rem;
+  padding: 11px 12px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.gc-field select:focus-visible, .gc-field input:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+.gc-qty select { max-width: 120px; }
+.gc-dollar { display: flex; align-items: center; gap: 6px; font-size: 1.2rem; font-weight: 700; }
+.gc-dollar input { max-width: 160px; }
+.gc-delivery { display: grid; gap: 10px; }
+.gc-option span { display: block; padding: 14px 16px; line-height: 1.4; }
+.gc-option small { display: block; font-size: 0.86rem; opacity: 0.85; margin-top: 2px; }
+.gc-summary {
+  border-top: 2px dashed var(--cream-line);
+  padding-top: 16px;
+  font-size: 1.05rem;
+}
+.gc-summary p { margin: 0 0 4px; }
+.gc-total { font-family: var(--font-display); font-size: 1.8rem; }
+.gc-error { margin: 0; padding: 12px 14px; border-left: 5px solid var(--rust-dark); background: #fbeeea; font-weight: 600; }
+.gc-submit { align-self: flex-start; color: var(--paper); }
+.gc-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.gc-fine { margin: -14px 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+.gc-success { border: 2px solid var(--ink); background: #fff; padding: 28px; }
+.gc-success h2 { margin: 0 0 10px; }
+.gc-success p { margin: 0 0 18px; line-height: 1.6; }
+@media (max-width: 520px) {
+  .gc-amounts { grid-template-columns: repeat(2, 1fr); }
+  .gc-submit { align-self: stretch; justify-content: center; }
+}
