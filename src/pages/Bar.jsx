@@ -49,7 +49,7 @@ export default function Bar() {
             <dl>
               <div className="info-row"><dt>Address</dt><dd>Roberts Alley<br />Downtown Fargo</dd></div>
               <div className="info-row"><dt>Patio</dt><dd>Shared with the<br />Supper Club</dd></div>
-              <div className="info-row"><dt>Gift Cards</dt><dd><a href={GIFT_CARD_URL}>Buy gift cards</a><br />Good at the Diner, Supper Club &amp; Bar</dd></div>
+              <div className="info-row"><dt>Gift Cards</dt><dd><Link to={GIFT_CARD_URL}>Buy gift cards</Link><br />Good at the Diner, Supper Club &amp; Bar</dd></div>
               <div className="info-row"><dt>Follow</dt><dd><SocialLinks social={concepts.bar.social} /></dd></div>
             </dl>
             <Link to="/fargo/supper-club" className="btn btn-outline on-dark">Visit the Supper Club Next Door</Link>

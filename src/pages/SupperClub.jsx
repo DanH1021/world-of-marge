@@ -57,7 +57,7 @@ export default function SupperClub() {
             <dl>
               <div className="info-row"><dt>Address</dt><dd>Roberts Alley<br />Downtown Fargo</dd></div>
               <div className="info-row"><dt>Reservations</dt><dd>Thu–Sat, online</dd></div>
-              <div className="info-row"><dt>Gift Cards</dt><dd><a href={GIFT_CARD_URL}>Buy gift cards</a><br />Good at the Diner, Supper Club &amp; Bar</dd></div>
+              <div className="info-row"><dt>Gift Cards</dt><dd><Link to={GIFT_CARD_URL}>Buy gift cards</Link><br />Good at the Diner, Supper Club &amp; Bar</dd></div>
               <div className="info-row"><dt>Follow</dt><dd><SocialLinks social={concepts.supperClub.social} /></dd></div>
             </dl>
             <Link to="/reservations" className="btn btn-primary">Save Us a Seat</Link>
