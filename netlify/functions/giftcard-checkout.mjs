@@ -3,7 +3,7 @@
 // Needs STRIPE_SECRET_KEY (Marge's Diner Stripe account) in Netlify env vars.
 // Card details are entered on Stripe's own page; this site never sees them.
 import Stripe from 'stripe';
-import { validateOrder, formatPickup, MAIL_FEE_CENTS, PICKUP_PLACE, GIFT_CARD_NOTE } from '../../src/shared/giftCards.js';
+import { validateOrder, formatPickup, pickupSummary, PICKUP_LOCATIONS, MAIL_FEE_CENTS, GIFT_CARD_NOTE } from '../../src/shared/giftCards.js';
 
 const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -15,13 +15,14 @@ export default async (req) => {
   try { body = await req.json(); } catch { return json(400, { error: 'Bad request' }); }
   const check = validateOrder(body);
   if (!check.ok) return json(400, { error: check.error });
-  const { amount, qty, delivery, pickupDate } = check.order;
+  const { amount, qty, delivery, pickupLocation, pickupDate } = check.order;
+  const locLabel = pickupLocation ? PICKUP_LOCATIONS[pickupLocation].label : '';
 
   const site = (process.env.URL || 'https://worldofmarge.com').replace(/\/$/, '');
   const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
   const howText = delivery === 'mail'
     ? 'Mailed to the address you enter (cards are mailed every Friday).'
-    : `Pick up ${formatPickup(pickupDate)} at ${PICKUP_PLACE}.`;
+    : `Pick up ${pickupSummary(pickupLocation, pickupDate)}. Cards are ready 48 hours after you order.`;
 
   try {
     const session = await stripe.checkout.sessions.create({
@@ -33,7 +34,7 @@ export default async (req) => {
           unit_amount: amount * 100,
           product_data: {
             name: `$${amount} World of Marge’s Gift Card`,
-            description: `${GIFT_CARD_NOTE}. ${delivery === 'mail' ? 'Mailed.' : `Pickup ${formatPickup(pickupDate)}.`}`,
+            description: `${GIFT_CARD_NOTE}. ${delivery === 'mail' ? 'Mailed.' : `Pickup at ${locLabel}, ${formatPickup(pickupDate)}.`}`,
           },
         },
       }],
@@ -55,10 +56,10 @@ export default async (req) => {
         { key: 'giftmessage', label: { type: 'custom', custom: 'Gift message (optional)' }, type: 'text', optional: true, text: { maximum_length: 255 } },
       ],
       custom_text: { submit: { message: howText } },
-      metadata: { source: 'wom-giftcards', delivery, pickup_date: pickupDate || '', amount: String(amount), qty: String(qty) },
+      metadata: { source: 'wom-giftcards', delivery, pickup_location: pickupLocation || '', pickup_date: pickupDate || '', amount: String(amount), qty: String(qty) },
       payment_intent_data: {
-        description: `Gift cards: ${qty} x $${amount} (${delivery === 'mail' ? 'mail' : `pickup ${pickupDate}`})`,
-        metadata: { source: 'wom-giftcards', delivery, pickup_date: pickupDate || '' },
+        description: `Gift cards: ${qty} x $${amount} (${delivery === 'mail' ? 'mail' : `pickup ${locLabel} ${pickupDate}`})`,
+        metadata: { source: 'wom-giftcards', delivery, pickup_location: pickupLocation || '', pickup_date: pickupDate || '' },
       },
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       success_url: `${site}/gift-cards?order=success`,

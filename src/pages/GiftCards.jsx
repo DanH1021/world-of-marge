@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   PRESET_AMOUNTS,
@@ -6,8 +6,11 @@ import {
   CUSTOM_MAX,
   MAX_QTY,
   MAIL_FEE_CENTS,
-  PICKUP_PLACE,
+  PICKUP_LOCATIONS,
+  GIFT_CARD_LOCATIONS,
+  READY_HOURS,
   pickupDates,
+  readyNote,
   formatPickup,
   validateOrder,
 } from '../shared/giftCards';
@@ -22,6 +25,7 @@ function Success() {
       <h2>Thank you, your order is in!</h2>
       <p>
         You&rsquo;ll get a receipt and a confirmation email shortly with your pickup day or mailing details.
+        Your gift card is good at Marge&rsquo;s Diner, Marge&rsquo;s Supper Club and Marge&rsquo;s Bar.
         Questions? Just reply to the confirmation email.
       </p>
       <Link to="/gift-cards" className="btn btn-outline">Buy another gift card</Link>
@@ -31,13 +35,17 @@ function Success() {
 
 export default function GiftCards() {
   const [params] = useSearchParams();
-  const dates = useMemo(() => pickupDates(), []);
+  const [pickupLocation, setPickupLocation] = useState('diner');
+  const dates = useMemo(() => pickupDates(pickupLocation), [pickupLocation]);
 
   const [choice, setChoice] = useState('50'); // '25' | '50' | '100' | 'custom'
   const [custom, setCustom] = useState('');
   const [qty, setQty] = useState(1);
   const [delivery, setDelivery] = useState('pickup');
   const [pickupDate, setPickupDate] = useState(dates[0]);
+  useEffect(() => {
+    if (!dates.includes(pickupDate)) setPickupDate(dates[0]);
+  }, [dates, pickupDate]);
   const [status, setStatus] = useState('idle'); // idle | sending | error
   const [error, setError] = useState('');
 
@@ -48,7 +56,13 @@ export default function GiftCards() {
 
   async function checkout(e) {
     e.preventDefault();
-    const order = { amount, qty, delivery, pickupDate: delivery === 'pickup' ? pickupDate : null };
+    const order = {
+      amount,
+      qty,
+      delivery,
+      pickupLocation: delivery === 'pickup' ? pickupLocation : null,
+      pickupDate: delivery === 'pickup' ? pickupDate : null,
+    };
     const check = validateOrder(order);
     if (!check.ok) {
       setStatus('error');
@@ -78,10 +92,15 @@ export default function GiftCards() {
         <div className="container">
           <p className="eyebrow">Gift Cards</p>
           <h1>Give a Little Marge&rsquo;s</h1>
-          <p className="static-page-lede">
-            Good at <strong>Marge&rsquo;s Diner</strong>, <strong>Marge&rsquo;s Supper Club</strong> and{' '}
-            <strong>Marge&rsquo;s Bar</strong>. Pick it up at the Diner or have it mailed.
-          </p>
+          <p className="static-page-lede">One gift card. Every Marge&rsquo;s. Pick it up or have it mailed.</p>
+          <div className="gc-valid" role="note" aria-label="Where gift cards can be used">
+            <p className="gc-valid-title">Good at all Marge&rsquo;s locations</p>
+            <ul>
+              {GIFT_CARD_LOCATIONS.map((name) => (
+                <li key={name}><span aria-hidden="true">&#10003;</span> {name}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </header>
 
@@ -146,8 +165,8 @@ export default function GiftCards() {
                   <label className={`gc-option ${delivery === 'pickup' ? 'is-selected' : ''}`}>
                     <input type="radio" name="delivery" value="pickup" checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} />
                     <span>
-                      <strong>Pick up in store</strong> &middot; free
-                      <small>{PICKUP_PLACE}</small>
+                      <strong>Pick up in person</strong> &middot; free
+                      <small>At Marge&rsquo;s Diner or Marge&rsquo;s Supper Club. Ready {READY_HOURS} hours after you order.</small>
                     </span>
                   </label>
                   <label className={`gc-option ${delivery === 'mail' ? 'is-selected' : ''}`}>
@@ -159,14 +178,39 @@ export default function GiftCards() {
                   </label>
                 </div>
                 {delivery === 'pickup' && (
-                  <label className="gc-field">
-                    <span>Pickup day (ready from the next business day)</span>
-                    <select value={pickupDate} onChange={(e) => setPickupDate(e.target.value)}>
-                      {dates.map((d) => (
-                        <option key={d} value={d}>{formatPickup(d)}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <>
+                    <div className="gc-field">
+                      <span id="gc-pickup-where">Pick up at</span>
+                      <div className="gc-delivery" role="radiogroup" aria-labelledby="gc-pickup-where">
+                        {Object.entries(PICKUP_LOCATIONS).map(([key, loc]) => (
+                          <label key={key} className={`gc-option gc-option-sm ${pickupLocation === key ? 'is-selected' : ''}`}>
+                            <input
+                              type="radio"
+                              name="pickupLocation"
+                              value={key}
+                              checked={pickupLocation === key}
+                              onChange={() => setPickupLocation(key)}
+                            />
+                            <span>
+                              <strong>{loc.label}</strong>
+                              <small>{loc.place.replace(`${loc.label}, `, '')} &middot; {loc.hours}</small>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <label className="gc-field">
+                      <span>Pickup day (cards are ready {READY_HOURS} hours after you order)</span>
+                      <select value={pickupDate} onChange={(e) => setPickupDate(e.target.value)}>
+                        {dates.map((d) => {
+                          const note = readyNote(pickupLocation, d);
+                          return (
+                            <option key={d} value={d}>{formatPickup(d)}{note ? ` (${note})` : ''}</option>
+                          );
+                        })}
+                      </select>
+                    </label>
+                  </>
                 )}
               </fieldset>
 
@@ -178,6 +222,7 @@ export default function GiftCards() {
                       {fee ? ` + ${money(fee)} mailing` : ''}
                     </p>
                     <p className="gc-total">Total: {money(total)}</p>
+                    <p className="gc-summary-valid">Good at Marge&rsquo;s Diner, Supper Club &amp; Bar.</p>
                   </>
                 ) : (
                   <p>Enter an amount from ${CUSTOM_MIN} to ${CUSTOM_MAX}.</p>

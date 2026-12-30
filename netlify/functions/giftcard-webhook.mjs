@@ -7,7 +7,7 @@
 // Optional: GIFTCARD_ALERT_TO (default jenny@boilerroomfargo.com, comma-separated)
 import Stripe from 'stripe';
 import nodemailer from 'nodemailer';
-import { formatPickup, PICKUP_PLACE, GIFT_CARD_NOTE } from '../../src/shared/giftCards.js';
+import { formatPickup, pickupSummary, PICKUP_LOCATIONS, GIFT_CARD_NOTE } from '../../src/shared/giftCards.js';
 
 const DEFAULT_ALERT_TO = 'jenny@boilerroomfargo.com';
 const money = (cents) => `$${(cents / 100).toFixed(2).replace(/\.00$/, '')}`;
@@ -29,6 +29,7 @@ function orderDetails(session, lineItems) {
   return {
     delivery: md.delivery,
     pickupDate: md.pickup_date,
+    pickupLocation: PICKUP_LOCATIONS[md.pickup_location] ? md.pickup_location : 'diner',
     items,
     total: money(session.amount_total || 0),
     buyerName: cust.name || '',
@@ -42,9 +43,10 @@ function orderDetails(session, lineItems) {
 }
 
 function staffEmail(o) {
-  const how = o.delivery === 'mail' ? 'MAIL' : `PICKUP ${formatPickup(o.pickupDate)}`;
+  const locLabel = PICKUP_LOCATIONS[o.pickupLocation].label;
+  const how = o.delivery === 'mail' ? 'MAIL' : `PICKUP at ${locLabel} ${formatPickup(o.pickupDate)}`;
   const rows = [
-    ['Delivery', o.delivery === 'mail' ? 'Mail it ($1 fee paid)' : `Pick up at the Diner on ${formatPickup(o.pickupDate)}`],
+    ['Delivery', o.delivery === 'mail' ? 'Mail it ($1 fee paid)' : `Pick up at ${locLabel} on ${formatPickup(o.pickupDate)} (${PICKUP_LOCATIONS[o.pickupLocation].hours})`],
     ['Cards', o.items.join('<br>')],
     ['Total paid', o.total],
     ['Buyer', `${o.buyerName}<br>${o.buyerEmail}<br>${o.buyerPhone}`],
@@ -64,7 +66,7 @@ function staffEmail(o) {
 function buyerEmail(o) {
   const how = o.delivery === 'mail'
     ? `We'll mail your gift card order to:\n${o.address.join('\n')}\nCards are mailed every Friday.`
-    : `Pick up at ${PICKUP_PLACE} on ${formatPickup(o.pickupDate)} or any day after.`;
+    : `Pick up on ${pickupSummary(o.pickupLocation, o.pickupDate)}, or any pickup day after that.`;
   const text = `Thanks for your order!\n\n${o.items.join('\n')}\nTotal: ${o.total}\n\n${how}\n\n${GIFT_CARD_NOTE}.\n\nQuestions? Just reply to this email.\n\nWorld of Marge's`;
   const html = `<div style="font-family:sans-serif;line-height:1.5"><h2>Thanks for your order!</h2><p>${o.items.map(esc).join('<br>')}<br><strong>Total: ${esc(o.total)}</strong></p><p>${esc(how).replace(/\n/g, '<br>')}</p><p>${esc(GIFT_CARD_NOTE)}.</p><p>Questions? Just reply to this email.</p><p>World of Marge&rsquo;s</p></div>`;
   return { subject: "Your World of Marge's gift card order", html, text };
